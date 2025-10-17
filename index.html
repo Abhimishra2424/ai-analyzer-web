@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Code Analyzer</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1><i class="fas fa-robot"></i> AI Code Analyzer</h1>
+            <p>Analyze your code for bugs, security issues, and performance problems</p>
+        </header>
+
+        <main class="main-content">
+            <section class="input-section">
+                <div class="input-tabs">
+                    <button class="tab-btn active" data-tab="paste">Paste Code</button>
+                    <button class="tab-btn" data-tab="file">Upload File</button>
+                    <button class="tab-btn" data-tab="url">From URL</button>
+                </div>
+
+                <div class="tab-content active" id="paste-tab">
+                    <div class="code-input-container">
+                        <div class="input-header">
+                            <label for="code-input">Paste your code here:</label>
+                            <select id="language-select">
+                                <option value="javascript">JavaScript</option>
+                                <option value="typescript">TypeScript</option>
+                                <option value="python">Python</option>
+                                <option value="java">Java</option>
+                                <option value="csharp">C#</option>
+                            </select>
+                        </div>
+                        <textarea id="code-input" placeholder="Paste your code here..."></textarea>
+                    </div>
+                </div>
+
+                <div class="tab-content" id="file-tab">
+                    <div class="file-upload-container">
+                        <div class="file-drop-area" id="file-drop-area">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p>Drag & drop files here or click to browse</p>
+                            <input type="file" id="file-input" multiple accept=".js,.ts,.jsx,.tsx,.py,.java,.cs">
+                        </div>
+                        <div class="file-list" id="file-list"></div>
+                    </div>
+                </div>
+
+                <div class="tab-content" id="url-tab">
+                    <div class="url-input-container">
+                        <label for="url-input">Enter GitHub repository URL:</label>
+                        <input type="url" id="url-input" placeholder="https://github.com/username/repo">
+                        <button id="fetch-btn" class="btn">Fetch Repository</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="analysis-section">
+                <div class="analysis-controls">
+                    <button id="analyze-btn" class="btn primary-btn">
+                        <i class="fas fa-search"></i> Analyze Code
+                    </button>
+                    <div class="model-selector">
+                        <label for="model-select">Analysis Model:</label>
+                        <select id="model-select">
+                            <option value="rule-based">Rule-Based Only</option>
+                            <option value="ml">Machine Learning</option>
+                            <option value="hybrid">Hybrid (Recommended)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="progress-container" id="progress-container" style="display: none;">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                    <div class="progress-text" id="progress-text">Analyzing...</div>
+                </div>
+            </section>
+
+            <section class="results-section" id="results-section" style="display: none;">
+                <div class="results-header">
+                    <h2>Analysis Results</h2>
+                    <div class="results-summary">
+                        <div class="summary-item critical">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <span class="count" id="critical-count">0</span>
+                            <span class="label">Critical</span>
+                        </div>
+                        <div class="summary-item high">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <span class="count" id="high-count">0</span>
+                            <span class="label">High</span>
+                        </div>
+                        <div class="summary-item medium">
+                            <i class="fas fa-exclamation"></i>
+                            <span class="count" id="medium-count">0</span>
+                            <span class="label">Medium</span>
+                        </div>
+                        <div class="summary-item low">
+                            <i class="fas fa-info-circle"></i>
+                            <span class="count" id="low-count">0</span>
+                            <span class="label">Low</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="results-tabs">
+                    <button class="results-tab-btn active" data-results-tab="issues">Issues</button>
+                    <button class="results-tab-btn" data-results-tab="metrics">Metrics</button>
+                    <button class="results-tab-btn" data-results-tab="recommendations">Recommendations</button>
+                </div>
+
+                <div class="results-content">
+                    <div class="results-tab-content active" id="issues-tab">
+                        <div class="filter-controls">
+                            <button class="filter-btn active" data-filter="all">All Issues</button>
+                            <button class="filter-btn" data-filter="critical">Critical</button>
+                            <button class="filter-btn" data-filter="high">High</button>
+                            <button class="filter-btn" data-filter="medium">Medium</button>
+                            <button class="filter-btn" data-filter="low">Low</button>
+                        </div>
+                        <div class="issues-list" id="issues-list"></div>
+                    </div>
+
+                    <div class="results-tab-content" id="metrics-tab">
+                        <div class="metrics-container">
+                            <div class="metric-card">
+                                <h3>Code Quality</h3>
+                                <div class="metric-chart" id="quality-chart"></div>
+                            </div>
+                            <div class="metric-card">
+                                <h3>Security Score</h3>
+                                <div class="metric-chart" id="security-chart"></div>
+                            </div>
+                            <div class="metric-card">
+                                <h3>Performance</h3>
+                                <div class="metric-chart" id="performance-chart"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="results-tab-content" id="recommendations-tab">
+                        <div class="recommendations-list" id="recommendations-list"></div>
+                    </div>
+                </div>
+
+                <div class="results-actions">
+                    <button id="export-btn" class="btn secondary-btn">
+                        <i class="fas fa-download"></i> Export Report
+                    </button>
+                    <button id="share-btn" class="btn secondary-btn">
+                        <i class="fas fa-share-alt"></i> Share Results
+                    </button>
+                    <button id="new-analysis-btn" class="btn primary-btn">
+                        <i class="fas fa-redo"></i> New Analysis
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <p>&copy; 2023 AI Code Analyzer. Built with TensorFlow.js and Natural Language Processing.</p>
+        </footer>
+    </div>
+
+    <div class="modal" id="issue-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Issue Details</h3>
+                <button class="modal-close" id="modal-close">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+            <div class="modal-footer">
+                <button id="modal-fix-btn" class="btn primary-btn">Apply Fix</button>
+                <button id="modal-dismiss-btn" class="btn secondary-btn">Dismiss</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
