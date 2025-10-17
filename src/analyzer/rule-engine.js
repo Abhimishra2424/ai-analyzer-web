@@ -1,3 +1,4 @@
+// src/analyzer/rule-engine.js
 class RuleEngine {
   constructor(rules) {
     this.rules = rules;
@@ -34,7 +35,7 @@ class RuleEngine {
       });
     });
 
-    // Sort issues by file and line
+    // Sort issues by file and line number
     Object.keys(issues).forEach(severity => {
       issues[severity].sort((a, b) => {
         if (a.file !== b.file) return a.file.localeCompare(b.file);

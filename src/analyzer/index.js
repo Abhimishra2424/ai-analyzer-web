@@ -2,49 +2,50 @@ const fs = require('fs');
 const path = require('path');
 const CONFIG = require('../../config/analyzer-config');
 const { RuleEngine } = require('./rule-engine');
-const { MLCodeAnalyzer } = require('./ml-model');
-const { TrainingDataGenerator } = require('./data-generator');
-const { FileScanner } = require('../utils/file-scanner');
-const { ReportGenerator } = require('../utils/report-generator');
+const { AdvancedMLCodeAnalyzer } = require('./advanced-ml-model');
+const { EnhancedTrainingDataGenerator } = require('./enhanced-data-generator');
+const { ModelEvaluator } = require('./model-evaluator');
+const { ContinuousLearning } = require('./continuous-learning');
+
 
 class CompleteCodeAnalyzer {
   constructor() {
-    this.ruleEngine = new RuleEngine(CONFIG.rules);
-    this.mlModel = new MLCodeAnalyzer(CONFIG.model);
-    this.dataGenerator = new TrainingDataGenerator();
-    this.fileScanner = new FileScanner(CONFIG.scanner);
-    this.reportGenerator = new ReportGenerator(CONFIG.report);
-    this.isModelTrained = false;
-  }
-
-  async initialize() {
-    console.log('🚀 Initializing Custom AI Analyzer...');
-
-    // Create necessary directories
-    this.ensureDirectories();
-
-    // Try to load existing model
     try {
-      if (fs.existsSync(CONFIG.model.modelPath)) {
-        await this.mlModel.loadModel(CONFIG.model.modelPath);
-        this.isModelTrained = true;
-        console.log('✅ Existing model loaded');
-      } else {
-        await this.mlModel.createModel();
-        console.log('✅ New model created - needs training');
-      }
+      this.ruleEngine = new RuleEngine(CONFIG.rules);
     } catch (error) {
-      console.warn('⚠️ Could not load model, creating new one...');
-      await this.mlModel.createModel();
+      console.error('Failed to initialize RuleEngine:', error.message);
+      this.ruleEngine = null;
     }
 
-    // Load training data
-    this.dataGenerator.loadTrainingData(CONFIG.model.dataPath);
+    try {
+      this.mlModel = new AdvancedMLCodeAnalyzer(CONFIG.model);
+    } catch (error) {
+      console.error('Failed to initialize AdvancedMLCodeAnalyzer:', error.message);
+      this.mlModel = null;
+    }
 
-    // Add manual examples
-    this.dataGenerator.addManualExamples();
+    try {
+      this.dataGenerator = new EnhancedTrainingDataGenerator();
+    } catch (error) {
+      console.error('Failed to initialize EnhancedTrainingDataGenerator:', error.message);
+      this.dataGenerator = null;
+    }
 
-    console.log('✅ AI Analyzer initialized');
+    try {
+      this.evaluator = new ModelEvaluator();
+    } catch (error) {
+      console.error('Failed to initialize ModelEvaluator:', error.message);
+      this.evaluator = null;
+    }
+
+    try {
+      this.continuousLearning = new ContinuousLearning(this);
+    } catch (error) {
+      console.error('Failed to initialize ContinuousLearning:', error.message);
+      this.continuousLearning = null;
+    }
+
+    this.isModelTrained = false;
   }
 
   ensureDirectories() {
@@ -56,14 +57,42 @@ class CompleteCodeAnalyzer {
 
     dirs.forEach(dir => {
       if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
-        console.log(`Created directory: ${dir}`);
+        try {
+          fs.mkdirSync(dir, { recursive: true });
+          console.log(`Created directory: ${dir}`);
+        } catch (error) {
+          console.error(`Failed to create directory ${dir}:`, error.message);
+        }
       }
     });
   }
 
-  async scanProject(projectPath) {
-    return this.fileScanner.scanProject(projectPath);
+  async initialize() {
+    console.log('🚀 Initializing Enhanced AI Analyzer...');
+
+    try {
+      // Create necessary directories
+      this.ensureDirectories();
+
+      // Try to load existing model
+      if (this.mlModel && fs.existsSync(CONFIG.model.modelPath)) {
+        this.isModelTrained = await this.mlModel.loadAdvancedModel(CONFIG.model.modelPath);
+      }
+
+      if (!this.isModelTrained && this.mlModel) {
+        await this.mlModel.createAdvancedModel();
+        console.log('✅ New advanced model created');
+      }
+
+      // Load feedback data
+      if (this.continuousLearning) {
+        this.continuousLearning.loadFeedback();
+      }
+
+      console.log('✅ Enhanced AI Analyzer initialized');
+    } catch (error) {
+      console.error('❌ Failed to initialize analyzer:', error.message);
+    }
   }
 
   async trainModel(projectData) {
@@ -72,31 +101,42 @@ class CompleteCodeAnalyzer {
       return;
     }
 
-    console.log('🏋️ Training custom AI model...');
-
-    // Generate training data from project
-    const trainingData = this.dataGenerator.generateFromProject(projectData);
-
-    if (this.dataGenerator.samples.length < 10) {
-      console.log('⚠️ Not enough training data, adding more examples...');
-      this.dataGenerator.addManualExamples();
+    if (!this.dataGenerator || !this.mlModel) {
+      console.error('❌ Cannot train model: required components not available');
+      return;
     }
 
-    // Train the model
-    await this.mlModel.trainModel(this.dataGenerator.samples);
+    console.log('🏋️ Training enhanced AI model...');
 
-    // Save the model
-    await this.mlModel.saveModel(CONFIG.model.modelPath);
+    try {
+      // Generate comprehensive training data
+      const trainingData = this.dataGenerator.generateComprehensiveDataset(projectData);
 
-    // Save training data
-    this.dataGenerator.saveTrainingData(CONFIG.model.dataPath);
+      // Train the advanced model
+      await this.mlModel.trainAdvancedModel(trainingData);
 
-    this.isModelTrained = true;
-    console.log('✅ Model training complete!');
+      // Save the model
+      await this.mlModel.saveAdvancedModel(CONFIG.model.modelPath);
+
+      // Save training data
+      this.dataGenerator.saveEnhancedData(CONFIG.model.dataPath);
+
+      // Evaluate the model if evaluator is available
+      if (this.evaluator) {
+        const testData = trainingData.slice(0, Math.floor(trainingData.length * 0.2)); // 20% for testing
+        const metrics = await this.evaluator.evaluateModel(testData);
+        this.evaluator.printEvaluationReport();
+      }
+
+      this.isModelTrained = true;
+      console.log('✅ Enhanced model training complete');
+    } catch (error) {
+      console.error('❌ Model training failed:', error.message);
+    }
   }
 
   async analyzeProject(projectData) {
-    console.log('🔍 Analyzing project with custom AI...');
+    console.log('🔍 Analyzing project with enhanced AI...');
 
     const results = {
       timestamp: new Date().toISOString(),
@@ -106,48 +146,63 @@ class CompleteCodeAnalyzer {
       },
       ruleBased: null,
       mlBased: null,
-      combined: null
+      combined: null,
+      confidence: 0
     };
 
     // Rule-based analysis
-    console.log('📋 Running rule-based analysis...');
-    results.ruleBased = this.ruleEngine.analyze(projectData);
+    if (this.ruleEngine) {
+      console.log('📋 Running rule-based analysis...');
+      results.ruleBased = this.ruleEngine.analyze(projectData);
+    } else {
+      console.log('⚠️ Rule engine not available');
+      results.ruleBased = { critical: [], high: [], medium: [], low: [] };
+    }
 
-    // ML-based analysis (if model is trained)
-    if (this.isModelTrained) {
-      console.log('🧠 Running ML-based analysis...');
-      results.mlBased = await this.mlAnalyze(projectData);
+    // ML-based analysis
+    if (this.isModelTrained && this.mlModel) {
+      console.log('🧠 Running enhanced ML-based analysis...');
+      results.mlBased = await this.enhancedMLAnalyze(projectData);
     } else {
       console.log('⚠️ ML model not trained yet, using rule-based only');
       results.mlBased = { message: 'Model not trained' };
     }
 
-    // Combine results
-    results.combined = this.combineResults(results.ruleBased, results.mlBased);
+    // Combine results with confidence scoring
+    results.combined = this.combineResultsWithConfidence(results.ruleBased, results.mlBased);
+
+    // Calculate overall confidence
+    results.confidence = this.calculateOverallConfidence(results);
 
     return results;
   }
 
-  async mlAnalyze(projectData) {
-    const issues = {
-      critical: [],
-      high: [],
-      medium: [],
-      low: []
-    };
-
-    console.log('Starting ML analysis...');
+  async enhancedMLAnalyze(projectData) {
+    if (!this.mlModel) {
+      console.warn('ML model not available, returning empty results');
+      return {
+        critical: [],
+        high: [],
+        medium: [],
+        low: [],
+        safe: [],
+        averageConfidence: 0
+      };
+    }
 
     try {
+      const issues = {
+        critical: [],
+        high: [],
+        medium: [],
+        low: [],
+        safe: []
+      };
+
+      let totalConfidence = 0;
+      let analysisCount = 0;
+
       for (const file of Object.values(projectData.files)) {
-        console.log(`Analyzing file: ${file.path}`);
-
-        // Check if file object has the expected properties
-        if (!file || !file.path || !file.content) {
-          console.warn('Skipping invalid file object');
-          continue;
-        }
-
         const lines = file.content.split('\n');
 
         for (let i = 0; i < lines.length; i++) {
@@ -155,39 +210,74 @@ class CompleteCodeAnalyzer {
           if (line.trim().length === 0) continue;
 
           try {
-            console.log(`Analyzing line ${i + 1}: ${line.substring(0, 50)}...`);
-            const severity = await this.mlModel.analyze(line);
+            const analysis = await this.mlModel.analyzeWithConfidence(line);
 
-            // Only add issues that are not low severity
-            if (severity && typeof severity === 'string') {
-              const severityLower = severity.toLowerCase();
-
-              if (severityLower !== 'low') {
-                issues[severityLower].push({
-                  file: file.path,
-                  line: i + 1,
-                  message: `ML detected ${severityLower} severity issue`,
-                  code: line.trim(),
-                  confidence: 'high',
-                  source: 'ml'
-                });
-              }
+            // Only add issues with high confidence
+            if (analysis.confidence > 0.7 && analysis.severity !== 'safe') {
+              issues[analysis.severity].push({
+                file: file.path,
+                line: i + 1,
+                message: `ML detected ${analysis.severity} severity issue`,
+                code: line.trim(),
+                confidence: analysis.confidence,
+                probability: analysis.probability,
+                topPredictions: analysis.topPredictions,
+                source: 'ml-enhanced'
+              });
             }
+
+            totalConfidence += analysis.confidence;
+            analysisCount++;
           } catch (error) {
-            console.error(`Error analyzing line: ${error.message}`);
-            // Continue with next line instead of failing the entire analysis
+            console.warn(`ML analysis failed for line: ${line.substring(0, 50)}...`);
           }
         }
       }
-    } catch (error) {
-      console.error(`Error in ML analysis: ${error.message}`);
-      console.error(`Stack trace: ${error.stack}`);
-    }
 
-    return issues;
+      // Add average confidence to results
+      issues.averageConfidence = analysisCount > 0 ? totalConfidence / analysisCount : 0;
+
+      return issues;
+    } catch (error) {
+      console.error('Enhanced ML analysis failed:', error.message);
+      return {
+        critical: [],
+        high: [],
+        medium: [],
+        low: [],
+        safe: [],
+        averageConfidence: 0
+      };
+    }
+  }
+  // Add fallback methods for other functions
+  async collectFeedback(issueId, feedback) {
+    if (this.continuousLearning) {
+      return await this.continuousLearning.collectFeedback(issueId, feedback);
+    } else {
+      console.warn('Continuous learning not available');
+    }
   }
 
-  combineResults(ruleBased, mlBased) {
+  getModelMetrics() {
+    if (this.evaluator) {
+      return this.evaluator.metrics;
+    } else {
+      console.warn('Model evaluator not available');
+      return {};
+    }
+  }
+
+  getLearningStatistics() {
+    if (this.continuousLearning) {
+      return this.continuousLearning.getFeedbackStatistics();
+    } else {
+      console.warn('Continuous learning not available');
+      return {};
+    }
+  }
+
+  combineResultsWithConfidence(ruleBased, mlBased) {
     const combined = {
       critical: [...(ruleBased.critical || [])],
       high: [...(ruleBased.high || [])],
@@ -195,57 +285,79 @@ class CompleteCodeAnalyzer {
       low: [...(ruleBased.low || [])]
     };
 
-    // Add ML results (avoid duplicates)
+    // Add ML results with confidence weighting
     if (mlBased && !mlBased.message) {
       Object.keys(mlBased).forEach(severity => {
-        if (mlBased[severity] && Array.isArray(mlBased[severity])) {
+        if (severity !== 'averageConfidence' && Array.isArray(mlBased[severity])) {
           mlBased[severity].forEach(issue => {
-            // Check if issue is valid
-            if (!issue || !issue.file || !issue.line) {
-              console.warn('Skipping invalid issue object');
-              return;
-            }
+            // Only add if confidence is high enough
+            if (issue.confidence > 0.6) {
+              const exists = combined[severity].some(existing =>
+                existing.file === issue.file &&
+                existing.line === issue.line &&
+                existing.code === issue.code
+              );
 
-            const exists = combined[severity].some(existing =>
-              existing.file === issue.file &&
-              existing.line === issue.line &&
-              existing.code === issue.code
-            );
-
-            if (!exists) {
-              combined[severity].push(issue);
+              if (!exists) {
+                combined[severity].push({
+                  ...issue,
+                  source: 'ml-enhanced'
+                });
+              }
             }
           });
         }
       });
     }
 
-    // Sort by file and line number
+    // Sort by confidence and severity
     Object.keys(combined).forEach(severity => {
       if (combined[severity] && Array.isArray(combined[severity])) {
         combined[severity].sort((a, b) => {
-          if (a.file !== b.file) return a.file.localeCompare(b.file);
-          return a.line - b.line;
+          // First by severity priority, then by confidence
+          const severityOrder = { critical: 4, high: 3, medium: 2, low: 1 };
+          const severityDiff = (severityOrder[b.severity] || 0) - (severityOrder[a.severity] || 0);
+
+          if (severityDiff !== 0) return severityDiff;
+
+          // Then by confidence
+          return (b.confidence || 0) - (a.confidence || 0);
         });
       }
     });
 
     return combined;
   }
-  generateReport(results) {
-    return this.reportGenerator.generate(results);
+
+  calculateOverallConfidence(results) {
+    let totalConfidence = 0;
+    let totalIssues = 0;
+
+    Object.values(results.combined).forEach(issues => {
+      issues.forEach(issue => {
+        if (issue.confidence) {
+          totalConfidence += issue.confidence;
+          totalIssues++;
+        }
+      });
+    });
+
+    return totalIssues > 0 ? totalConfidence / totalIssues : 0.5;
   }
 
-  // Static method for training new model
-  static async trainNewModel() {
-    const analyzer = new CompleteCodeAnalyzer();
-    await analyzer.initialize();
+  // Add method to collect user feedback
+  async collectFeedback(issueId, feedback) {
+    await this.continuousLearning.collectFeedback(issueId, feedback);
+  }
 
-    const projectPath = process.cwd();
-    const projectData = await analyzer.scanProject(projectPath);
-    await analyzer.trainModel(projectData);
+  // Add method to get model performance metrics
+  getModelMetrics() {
+    return this.evaluator.metrics;
+  }
 
-    console.log('✅ Model training complete!');
+  // Add method to get learning statistics
+  getLearningStatistics() {
+    return this.continuousLearning.getFeedbackStatistics();
   }
 }
 
